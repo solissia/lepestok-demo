@@ -101,13 +101,13 @@ textarea{min-height:56px;resize:vertical}
 </div>
 <div class="custom"><div><h3>Букет по вашим пожеланиям</h3><p>Укажите бюджет и любимые цветы.</p></div><button class="button secondary order" type="button" data-name="Индивидуальный букет">Подобрать букет</button></div>
 </section>
-<section class="section delivery" id="delivery"><h2>Как оформить доставку</h2><p>Выберите букет, укажите дату, адрес доставки и телефон для связи. Перед оформлением можно посмотреть, какие сведения получит флорист.</p></section>
+<section class="section delivery" id="delivery"><h2>Как оформить доставку</h2><p>Выберите букет, укажите дату, адрес доставки и телефон для связи. Пробная заявка поступит флористу в Telegram.</p></section>
 </main>
 <footer><div class="wrap"><span>Лепесток · демонстрационный каталог</span><span>Демо от solisiaa</span></div></footer>
 <dialog id="order-dialog" aria-labelledby="order-title">
 <div class="dialog-head"><h2 id="order-title">Заявка на букет</h2><button class="close" type="button" aria-label="Закрыть">×</button></div>
 <p class="chosen" id="chosen"></p>
-<p class="notice">Демо. Используйте вымышленные данные. Заявка откроется здесь.</p>
+<p class="notice">Демо. Используйте вымышленные данные. После отправки заявка поступит в Telegram.</p>
 <form id="order-form">
 <div class="fields">
 <label class="wide" id="budget-field" hidden>Бюджет, ₽<input name="budget" type="number" min="1" step="1" placeholder="Например, 4000"></label>
@@ -119,9 +119,9 @@ textarea{min-height:56px;resize:vertical}
 <label class="wide">Telegram отправителя<input name="telegram" aria-describedby="sender-telegram-hint" maxlength="33" pattern="@?[A-Za-z0-9_]{5,32}" title="Укажите ник Telegram, например @demo_example" autocapitalize="none" spellcheck="false" placeholder="@demo_example" required><span class="field-hint" id="sender-telegram-hint">Укажите ник того, кто отправляет букет. Он нужен, если флористу потребуется уточнить детали заказа.</span></label>
 <label class="wide">Пожелания к заказу<textarea name="note" rows="2" maxlength="300" placeholder="Текст для открытки или пожелания к букету"></textarea></label>
 </div>
-<div class="actions"><button class="button" type="submit">Отправить заявку</button><button class="button secondary" id="fill-example" type="button">Заполнить примером</button></div>
-</form>
-<section id="confirmation" hidden aria-labelledby="receipt-title"><h3 id="receipt-title" tabindex="-1">Так выглядит заявка для флориста</h3><div class="receipt"><dl id="receipt"></dl></div><button class="button secondary" id="edit" type="button">Изменить данные</button></section>
+<div class="actions"><button class="button" id="submit-order" type="submit">Отправить заявку</button><button class="button secondary" id="fill-example" type="button">Заполнить примером</button></div>
+<p class="notice" id="order-status" role="status"></p></form>
+<section id="confirmation" hidden aria-labelledby="receipt-title"><h3 id="receipt-title" tabindex="-1">Тестовая заявка отправлена</h3><div class="receipt"><dl id="receipt"></dl></div><button class="button secondary" id="done" type="button">Готово</button></section>
 </dialog>
 <script>
 const dialog = document.querySelector('#order-dialog');
@@ -134,6 +134,11 @@ const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Simferopo
 const tomorrow = () => localDate.format(new Date(Date.now() + 86400000));
 let bouquet;
 let price;
+const submit = document.querySelector('#submit-order');
+const orderStatus = document.querySelector('#order-status');
+const close = document.querySelector('.close');
+const endpoint = "https://lepestok-order-relay.welcomingcheetah3.chatgpt.site/orders";
+let sending = false;
 
 document.querySelectorAll('.chip').forEach(button => button.addEventListener('click', () => {
   const maxPrice = Number(button.dataset.budget);
@@ -147,6 +152,7 @@ document.querySelectorAll('.order').forEach(button => button.addEventListener('c
   bouquet = button.dataset.name;
   price = button.dataset.priced;
   form.reset();
+  orderStatus.textContent = '';
   form.hidden = false;
   confirmation.hidden = true;
   budgetField.hidden = Boolean(price);
@@ -156,7 +162,10 @@ document.querySelectorAll('.order').forEach(button => button.addEventListener('c
   dialog.showModal();
 }));
 
-document.querySelector('.close').addEventListener('click', () => dialog.close());
+close.addEventListener('click', () => dialog.close());
+dialog.addEventListener('cancel', event => {
+  if (sending) event.preventDefault();
+});
 document.querySelector('#fill-example').addEventListener('click', () => {
   form.elements.date.value = tomorrow();
   form.elements.time.value = '15:30';
@@ -167,9 +176,38 @@ document.querySelector('#fill-example').addEventListener('click', () => {
   form.elements.note.value = 'Пожалуйста, добавьте открытку «С днём рождения!»';
   if (!price) form.elements.budget.value = '4000';
 });
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (sending) return;
+
   const data = new FormData(form);
+  const fields = Object.fromEntries([...data].map(([key, value]) => [key, value.trim().replace(/\s+/g, ' ')]));
+  if (!fields.customer || !fields.address) {
+    orderStatus.textContent = 'Укажите имя и адрес доставки.';
+    return;
+  }
+
+  sending = true;
+  submit.disabled = true;
+  close.disabled = true;
+  orderStatus.textContent = 'Отправляем заявку…';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...fields, bouquet }),
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok || !(await response.json()).ok) throw new Error('Delivery failed');
+  } catch {
+    orderStatus.textContent = 'Не удалось отправить заявку. Проверьте данные и попробуйте ещё раз.';
+    return;
+  } finally {
+    sending = false;
+    submit.disabled = false;
+    close.disabled = false;
+  }
+
   const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.get('date')));
   const details = [
     ['Букет', bouquet], [price ? 'Цена' : 'Бюджет', price || new Intl.NumberFormat('ru-RU').format(data.get('budget')) + ' ₽'],
@@ -190,11 +228,7 @@ form.addEventListener('submit', event => {
   confirmation.hidden = false;
   document.querySelector('#receipt-title').focus();
 });
-document.querySelector('#edit').addEventListener('click', () => {
-  confirmation.hidden = true;
-  form.hidden = false;
-  form.elements.date.focus();
-});
+document.querySelector('#done').addEventListener('click', () => dialog.close());
 </script>
 </body>
 </html>
