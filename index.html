@@ -69,6 +69,7 @@ dialog::backdrop{background:#2613218a}
 .chosen{color:var(--accent);font-weight:700;margin:5px 0 13px}
 .notice{color:var(--muted);font-size:.85rem;margin-bottom:12px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-hint{color:var(--muted);font-size:.84rem;font-weight:400}
 .fields label{display:grid;gap:3px;font-size:.89rem;font-weight:700;min-width:0}
 .wide{grid-column:1/-1}
 input,textarea{width:100%;min-width:0;min-height:43px;padding:8px 10px;border:1px solid #cbd4c8;border-radius:7px;background:white;color:var(--ink);font-size:16px}
@@ -115,7 +116,7 @@ textarea{min-height:56px;resize:vertical}
 <label class="wide">Адрес доставки<input name="address" placeholder="Например, ул. Цветочная, 5" maxlength="160" required></label>
 <label class="wide">Имя для связи<input name="customer" autocomplete="name" maxlength="80" placeholder="Например, Анна" required></label>
 <label class="wide">Телефон для связи<input name="phone" type="tel" inputmode="tel" pattern="\+?[0-9][0-9\s\(\)\-]{6,19}" title="Укажите телефон, используя от 7 до 20 символов" placeholder="+7 900 000-00-00" required></label>
-<label class="wide">Ник в Telegram<input name="telegram" maxlength="33" pattern="@?[A-Za-z0-9_]{5,32}" title="Укажите ник Telegram, например @demo_example" autocapitalize="none" spellcheck="false" placeholder="@demo_example" required></label>
+<label class="wide">Telegram отправителя<input name="telegram" aria-describedby="sender-telegram-hint" maxlength="33" pattern="@?[A-Za-z0-9_]{5,32}" title="Укажите ник Telegram, например @demo_example" autocapitalize="none" spellcheck="false" placeholder="@demo_example" required><span class="field-hint" id="sender-telegram-hint">Укажите ник того, кто отправляет букет. Он нужен, если флористу потребуется уточнить детали заказа.</span></label>
 <label class="wide">Пожелания к заказу<textarea name="note" rows="2" maxlength="300" placeholder="Текст для открытки или пожелания к букету"></textarea></label>
 </div>
 <div class="actions"><button class="button" type="submit">Посмотреть заявку</button><button class="button secondary" id="fill-example" type="button">Заполнить примером</button></div>
@@ -174,7 +175,7 @@ form.addEventListener('submit', event => {
     ['Букет', bouquet], [price ? 'Цена' : 'Бюджет', price || new Intl.NumberFormat('ru-RU').format(data.get('budget')) + ' ₽'],
     ['Дата', date], ['Время', data.get('time')], ['Адрес', data.get('address').trim()],
     ['Имя', data.get('customer').trim()], ['Телефон', data.get('phone').trim()],
-    ['Telegram', '@' + data.get('telegram').trim().replace(/^@/, '')], ['Пожелания', data.get('note').trim()]
+    ['Telegram отправителя', '@' + data.get('telegram').trim().replace(/^@/, '')], ['Пожелания', data.get('note').trim()]
   ];
   receipt.replaceChildren();
   for (const [label, value] of details) {
