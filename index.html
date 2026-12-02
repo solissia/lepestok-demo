@@ -115,7 +115,7 @@ textarea{min-height:56px;resize:vertical}
 <label class="wide">Адрес доставки<input name="address" placeholder="Например, ул. Цветочная, 5" maxlength="160" required></label>
 <label class="wide">Имя для связи<input name="customer" autocomplete="name" maxlength="80" placeholder="Например, Анна" required></label>
 <label class="wide">Телефон для связи<input name="phone" type="tel" inputmode="tel" pattern="\+?[0-9][0-9\s\(\)\-]{6,19}" title="Укажите телефон, используя от 7 до 20 символов" placeholder="+7 900 000-00-00" required></label>
-<label class="wide">Telegram для связи (по желанию)<input name="telegram" maxlength="33" placeholder="Например, @demo_example"></label>
+<label class="wide">Ник в Telegram<input name="telegram" maxlength="33" pattern="@?[A-Za-z0-9_]{5,32}" title="Укажите ник Telegram, например @demo_example" autocapitalize="none" spellcheck="false" placeholder="@demo_example" required></label>
 <label class="wide">Пожелания к заказу<textarea name="note" rows="2" maxlength="300" placeholder="Текст для открытки или пожелания к букету"></textarea></label>
 </div>
 <div class="actions"><button class="button" type="submit">Посмотреть заявку</button><button class="button secondary" id="fill-example" type="button">Заполнить примером</button></div>
@@ -162,6 +162,7 @@ document.querySelector('#fill-example').addEventListener('click', () => {
   form.elements.address.value = 'Симферополь, ул. Цветочная, 5';
   form.elements.customer.value = 'Анна (пример)';
   form.elements.phone.value = '+7 900 000-00-00';
+  form.elements.telegram.value = '@demo_example';
   form.elements.note.value = 'Пожалуйста, добавьте открытку «С днём рождения!»';
   if (!price) form.elements.budget.value = '4000';
 });
@@ -173,7 +174,7 @@ form.addEventListener('submit', event => {
     ['Букет', bouquet], [price ? 'Цена' : 'Бюджет', price || new Intl.NumberFormat('ru-RU').format(data.get('budget')) + ' ₽'],
     ['Дата', date], ['Время', data.get('time')], ['Адрес', data.get('address').trim()],
     ['Имя', data.get('customer').trim()], ['Телефон', data.get('phone').trim()],
-    ['Telegram', data.get('telegram').trim()], ['Пожелания', data.get('note').trim()]
+    ['Telegram', '@' + data.get('telegram').trim().replace(/^@/, '')], ['Пожелания', data.get('note').trim()]
   ];
   receipt.replaceChildren();
   for (const [label, value] of details) {
